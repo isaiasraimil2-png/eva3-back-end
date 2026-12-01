@@ -1,0 +1,160 @@
+{% extends 'herramientas/base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="row align-items-center mb-4 mt-2">
+    <div class="col-md-8">
+        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-1 mb-2 fw-semibold">
+            <i class="bi bi-shield-check me-1"></i> Flota Operativa Certificada
+        </span>
+        <h2 class="fw-bold display-6" style="color: var(--azul-corp);">
+            Flota y Catálogo de Maquinaria
+        </h2>
+        <p class="text-secondary mb-0">
+            Vista técnica y comercial de nuestra flota completa. Consulta tarifas diarias expresadas en Pesos Chilenos (CLP) y estado operativo en tiempo real.
+        </p>
+    </div>
+    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        {% if user.is_authenticated %}
+            <a href="{% url 'catalogo' %}" class="btn btn-warning fw-bold shadow-sm px-3 py-2 rounded-3">
+                <i class="bi bi-box-seam-fill me-1"></i> Ir a Bodega Interna
+            </a>
+        {% else %}
+            <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm px-3 py-2 rounded-3 fw-semibold">
+                <i class="bi bi-person-lock me-1"></i> Acceso Personal Autorizado
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    {% for h in herramientas %}
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 shadow-sm border-0 rounded-4 overflow-hidden position-relative hover-shadow" style="border: 1px solid rgba(0,0,0,0.07) !important; background: #ffffff;">
+            
+            <!-- Barra superior del card -->
+            <div class="bg-light p-3 border-bottom d-flex justify-content-between align-items-center">
+                <span class="badge bg-secondary bg-opacity-10 text-dark border font-monospace px-2 py-1">
+                    <i class="bi bi-upc me-1"></i>{{ h.codigo_sku }}
+                </span>
+                
+                {% if user.is_authenticated %}
+                    {% if h.estado == 'disponible' %}
+                        <span class="badge bg-success px-3 py-1 rounded-pill fw-bold">
+                            <i class="bi bi-check-circle-fill me-1"></i> Disponible Bodega
+                        </span>
+                    {% elif h.estado == 'en_uso' %}
+                        <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold">
+                            <i class="bi bi-arrow-left-right me-1"></i> En Terreno
+                        </span>
+                    {% elif h.estado == 'mantenimiento' %}
+                        <span class="badge bg-info text-dark px-3 py-1 rounded-pill fw-bold">
+                            <i class="bi bi-wrench-adjustable me-1"></i> En Taller Mecánico
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger px-3 py-1 rounded-pill fw-bold">
+                            <i class="bi bi-x-circle-fill me-1"></i> Fuera de Servicio
+                        </span>
+                    {% endif %}
+                {% else %}
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 rounded-pill fw-semibold">
+                        <i class="bi bi-check-circle-fill me-1"></i> Equipo en Flota
+                    </span>
+                {% endif %}
+            </div>
+
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3 mx-auto d-flex align-items-center justify-content-center rounded-circle" style="width: 70px; height: 70px; background: rgba(26,111,196,0.08);">
+                    <i class="bi bi-truck display-6" style="color: var(--azul-claro);"></i>
+                </div>
+
+                <h5 class="fw-bold text-dark mb-1">{{ h.nombre }}</h5>
+                <p class="text-muted small mb-2">
+                    Marca: <strong class="text-dark">{{ h.marca }}</strong>
+                </p>
+
+                <!-- Tarifa diaria chilena destacada -->
+                <div class="bg-light p-2 rounded-3 mb-3 border">
+                    <span class="text-muted small text-uppercase" style="font-size: 0.72rem;">Tarifa Diaria Neta</span>
+                    <div class="text-primary fs-3 fw-bold">${{ h.precio_diario|intcomma }} <small class="fs-6 text-muted fw-normal">CLP</small></div>
+                </div>
+
+                <p class="text-secondary small mb-3 flex-grow-1" style="min-height: 40px; line-height: 1.45;">
+                    {% if h.especificaciones %}
+                        {{ h.especificaciones }}
+                    {% else %}
+                        <span class="fst-italic text-muted">Equipo estándar de faena pesada y construcción civil.</span>
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="card-footer bg-white border-0 text-center pb-4 px-4">
+                <button class="btn btn-primary w-100 fw-bold py-2 shadow-sm rounded-3"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalInfo{{ h.id }}"
+                        style="background-color: var(--azul-corp); border: none;">
+                    <i class="bi bi-info-circle-fill me-1 text-warning"></i> Ver Ficha Técnica
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal informativo de consulta -->
+    <div class="modal fade" id="modalInfo{{ h.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header text-white p-4" style="background: linear-gradient(135deg, var(--azul-corp) 0%, #164e87 100%);">
+                    <div>
+                        <div class="badge bg-warning text-dark px-2 py-1 mb-1 font-monospace small">SKU: {{ h.codigo_sku }}</div>
+                        <h5 class="modal-title fw-bold">
+                            {{ h.nombre }}
+                        </h5>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <span class="text-muted small">Marca / Fabricante:</span>
+                        <strong>{{ h.marca }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <span class="text-muted small">Valor de Arriendo:</span>
+                        <strong class="text-primary fs-5">${{ h.precio_diario|intcomma }} CLP / día neto</strong>
+                    </div>
+                    <p class="mb-3">
+                        <strong class="text-dark d-block mb-1"><i class="bi bi-card-text text-primary me-1"></i> Especificaciones Técnicas:</strong>
+                        <span class="text-secondary small">{{ h.especificaciones|default:"Estándar según catálogo de fábrica." }}</span>
+                    </p>
+                    <div class="alert alert-success py-2 mb-0 small border-0 bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-shield-check me-1"></i> <strong>Listo para faena:</strong> Revisión técnica al día y disponible para entrega inmediata.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cerrar</button>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'editar_herramienta' h.id %}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-pencil-square me-1"></i> Editar en Bodega
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <div class="p-5 bg-white rounded-4 shadow-sm border">
+            <i class="bi bi-inbox display-4 text-muted d-block mb-3"></i>
+            <h4 class="text-muted">No hay maquinaria registrada en la flota.</h4>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+.hover-shadow:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(10,37,64,0.12) !important;
+}
+</style>
+{% endblock %}

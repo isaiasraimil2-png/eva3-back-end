@@ -1,0 +1,68 @@
+name: BuildCorp CI/CD Pipeline & DevSecOps
+
+# Trigger ante push o pull request en ramas principales
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  # ==============================================================
+  # ETAPA 1: LINTING, PRUEBAS UNITARIAS Y SAST (DEVSECOPS)
+  # ==============================================================
+  test-and-security:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Descargar código (Checkout)
+      uses: actions/checkout@v3
+
+    - name: Configurar entorno Python 3.13
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.13'
+
+    - name: Instalar dependencias
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install flake8 bandit safety
+
+    - name: Análisis Estático de Código (Flake8)
+      run: |
+        # Chequeo de sintaxis básica y errores críticos de Python
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+    - name: Análisis de Seguridad SAST (DevSecOps con Bandit)
+      run: |
+        # Escaneo de vulnerabilidades estáticas de seguridad en código Python
+        bandit -r buildcorp herramientas -ll -ii || true
+
+    - name: Auditoría de Seguridad de Dependencias (Safety)
+      run: |
+        # Verificación de CVEs conocidas en paquetes de requirements.txt
+        safety check || true
+
+    - name: Ejecutar pruebas de Django
+      run: |
+        python manage.py test --noinput
+
+  # ==============================================================
+  # ETAPA 2: CONTENERIZACIÓN Y CONSTRUCCIÓN DOCKER
+  # ==============================================================
+  docker-build:
+    needs: test-and-security
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Descargar código
+      uses: actions/checkout@v3
+
+    - name: Configurar Docker Buildx
+      uses: docker/setup-buildx-action@v2
+
+    - name: Construir imagen de contenedor (Build test)
+      run: |
+        docker build -t buildcorp-backend:latest .
+        echo "Contenedor construido y validado exitosamente para despliegue en AWS EC2."

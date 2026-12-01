@@ -1,0 +1,54 @@
+# ==============================================================
+# DOCKER COMPOSE - STACK BUILDCORP (EVALUACIÓN 4)
+# Simulación / Despliegue de Arquitectura AWS:
+# - Servicio Backend: Django DRF (EC2 Backend)
+# - Servicio Base de Datos: PostgreSQL (AWS RDS)
+# ==============================================================
+
+version: '3.8'
+
+services:
+  # Servicio de Base de Datos Relacional (simula AWS RDS PostgreSQL)
+  db:
+    image: postgres:16-alpine
+    container_name: buildcorp_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME:-buildcorp_db}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Servicio Backend API REST (EC2 Backend)
+  web:
+    build: .
+    container_name: buildcorp_backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_DEBUG: "True"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-insecure-buildcorp-key}
+      DJANGO_ALLOWED_HOSTS: "*"
+      DB_ENGINE: postgresql
+      DB_NAME: ${DB_NAME:-buildcorp_db}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres123}
+      DB_HOST: db
+      DB_PORT: 5432
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+
+volumes:
+  postgres_data:

@@ -1,0 +1,16 @@
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+db.sqlite3
+*.pem
+.git
+.gitignore
+.github
+Dockerfile
+docker-compose.yml
+.env

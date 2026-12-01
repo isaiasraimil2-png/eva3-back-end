@@ -1,0 +1,159 @@
+{% extends 'herramientas/base.html' %}
+
+{% block content %}
+
+<div class="row mb-4 align-items-center">
+    <div class="col-md-7">
+        <h2 class="fw-bold" style="color: var(--azul-corp);">
+            <i class="bi bi-arrow-left-right me-2"></i> Control de Préstamos
+        </h2>
+        <p class="text-secondary mb-0">Registra salidas y devoluciones de equipos de bodega.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <!-- =============================================
+         COLUMNA IZQUIERDA: Formulario de nuevo préstamo
+         ============================================= -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header py-3" style="background-color: var(--azul-corp); color: white;">
+                <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i> Registrar Nuevo Préstamo</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <!-- Selección del equipo disponible -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Equipo a Prestar <span class="text-danger">*</span></label>
+                        <select name="herramienta" class="form-select" required>
+                            <option value="">— Seleccionar equipo —</option>
+                            {% for h in herramientas %}
+                                <option value="{{ h.id }}">{{ h.nombre }} ({{ h.codigo_sku }})</option>
+                            {% endfor %}
+                        </select>
+                        {% if not herramientas %}
+                        <div class="form-text text-warning">
+                            <i class="bi bi-exclamation-triangle me-1"></i>No hay equipos disponibles.
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Selección del contratista (solo no morosos) -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Contratista <span class="text-danger">*</span></label>
+                        <select name="contratista" class="form-select" required>
+                            <option value="">— Seleccionar contratista —</option>
+                            {% for c in contratistas %}
+                                <option value="{{ c.id }}">{{ c.nombre }} — {{ c.empresa }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Solo contratistas habilitados (sin bloqueo moroso).</div>
+                    </div>
+
+                    <!-- Fecha de devolución esperada -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Fecha Devolución Esperada <span class="text-danger">*</span></label>
+                        <input type="date" name="fecha_devolucion" class="form-control" required>
+                    </div>
+
+                    <!-- Firma digital del contratista -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Firma Digital</label>
+                        <input type="text" name="firma_digital" class="form-control"
+                               placeholder="Nombre completo o firma electrónica">
+                        <div class="form-text">Registra el nombre como constancia de entrega.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-accent w-100 fw-bold py-2">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Registrar Préstamo
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================
+         COLUMNA DERECHA: Historial de préstamos
+         ============================================= -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header py-3" style="background-color: var(--azul-corp); color: white;">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i> Historial de Préstamos</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Equipo</th>
+                                <th>Contratista</th>
+                                <th>Devolución</th>
+                                <th>Estado</th>
+                                <th class="text-end pe-3">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in prestamos %}
+                            <tr>
+                                <td class="ps-3">
+                                    <span class="fw-bold">{{ p.herramienta.nombre }}</span><br>
+                                    <small class="text-muted"><code>{{ p.herramienta.codigo_sku }}</code></small>
+                                </td>
+                                <td>
+                                    {{ p.contratista.nombre }}<br>
+                                    <small class="text-muted">{{ p.contratista.empresa }}</small>
+                                </td>
+                                <td>
+                                    {{ p.fecha_devolucion_esperada }}
+                                    {% if p.esta_vencido and not p.devuelto %}
+                                        <br><span class="badge bg-danger mt-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Vencido</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if p.devuelto %}
+                                        <span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Devuelto</span>
+                                    {% elif p.esta_vencido %}
+                                        <span class="badge bg-danger"><i class="bi bi-clock-history me-1"></i>Moroso / Vencido</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-arrow-left-right me-1"></i>En Terreno</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-3">
+                                    {% if user.is_authenticated and not p.devuelto %}
+                                    <!-- Formulario pequeño POST para devolver (evita 405 con GET) -->
+                                    <form method="POST" action="{% url 'devolver_prestamo' p.id %}"
+                                          class="d-inline"
+                                          onsubmit="return confirm('¿Confirmar devolución de {{ p.herramienta.nombre }}?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check2-circle me-1"></i> Devolver
+                                        </button>
+                                    </form>
+                                    {% elif p.devuelto %}
+                                        <span class="text-success small fw-semibold"><i class="bi bi-check-all"></i> En bodega</span>
+                                    {% else %}
+                                        <span class="text-muted small">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                                    No hay préstamos registrados aún.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

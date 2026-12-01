@@ -1,0 +1,104 @@
+{% extends 'herramientas/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <!-- Breadcrumb de navegación -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{% url 'catalogo' %}" class="text-decoration-none">
+                        <i class="bi bi-box-seam me-1"></i>Bodega
+                    </a>
+                </li>
+                <li class="breadcrumb-item active">Editar Equipo</li>
+            </ol>
+        </nav>
+
+        <div class="card shadow-sm">
+            <div class="card-header py-3" style="background-color: var(--azul-corp); color: white;">
+                <h4 class="mb-0">
+                    <i class="bi bi-pencil-square me-2"></i> Editar: {{ herramienta.nombre }}
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <!-- Formulario de edición — rellena con los datos actuales del equipo -->
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="row g-3">
+                        <!-- Código SKU -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Código / SKU <span class="text-danger">*</span></label>
+                            <input type="text" name="codigo_sku" class="form-control"
+                                   required maxlength="20" value="{{ herramienta.codigo_sku }}">
+                            <div class="form-text">Identificador único del equipo.</div>
+                        </div>
+
+                        <!-- Nombre del equipo -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Nombre del Equipo <span class="text-danger">*</span></label>
+                            <input type="text" name="nombre" class="form-control"
+                                   required value="{{ herramienta.nombre }}">
+                        </div>
+
+                        <!-- Marca del fabricante -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Marca</label>
+                            <input type="text" name="marca" class="form-control"
+                                   maxlength="50" value="{{ herramienta.marca }}">
+                        </div>
+
+                        <!-- Precio diario de arriendo -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Precio Arriendo / Día ($)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" name="precio_diario" class="form-control"
+                                       min="0" value="{{ herramienta.precio_diario }}">
+                            </div>
+                        </div>
+
+                        <!-- Especificaciones técnicas -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Especificaciones Técnicas</label>
+                            <input type="text" name="especificaciones" class="form-control"
+                                   maxlength="200" value="{{ herramienta.especificaciones|default:'' }}">
+                            <div class="form-text">Datos técnicos visibles en el catálogo público.</div>
+                        </div>
+
+                        <!-- Estado del equipo -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Estado</label>
+                            <select name="estado" class="form-select">
+                                <option value="disponible" {% if herramienta.estado == 'disponible' %}selected{% endif %}>✅ Disponible</option>
+                                <option value="en_uso" {% if herramienta.estado == 'en_uso' %}selected{% endif %}>📦 En Uso</option>
+                                <option value="mantenimiento" {% if herramienta.estado == 'mantenimiento' %}selected{% endif %}>🔧 En Mantenimiento</option>
+                                <option value="dada_de_baja" {% if herramienta.estado == 'dada_de_baja' %}selected{% endif %}>❌ Dada de Baja</option>
+                            </select>
+                        </div>
+
+                        <!-- Fecha próximo mantenimiento -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Próximo Mantenimiento</label>
+                            <input type="date" name="fecha_proximo_mantenimiento" class="form-control"
+                                   value="{{ herramienta.fecha_proximo_mantenimiento|date:'Y-m-d' }}">
+                        </div>
+                    </div>
+
+                    <!-- Botones de acción -->
+                    <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                        <a href="{% url 'catalogo' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-accent px-5">
+                            <i class="bi bi-floppy me-1"></i> Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
